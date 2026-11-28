@@ -1,0 +1,2253 @@
+{
+  "info": {
+    "name": "LaundryCare API - Kelompok 7",
+    "_postman_id": "kelompok7-laundrycare-mobile-2026",
+    "description": "# LaundryCare API - Mobile Programming 2026 (Kelompok 7)\n\nBackend REST API untuk aplikasi LaundryCare menggunakan Laravel 11 + Sanctum.\n\n## Cara Pakai\n\n1. Pilih environment **LaundryCare Local**\n2. Jalankan folder **Auth** terlebih dahulu (Login sebagai Admin & User)\n3. Token akan otomatis tersimpan ke variabel `token`, `admin_token`, `user_token`\n4. Endpoint lain akan menggunakan token secara otomatis\n5. Untuk test flow lengkap: Register -> Buat Order -> Admin Accept -> Update Status -> Payment -> Notifikasi\n\n## Akun Default\n\n- **Admin**: admin@laundrycare.test / admin123\n- **User**: user@laundrycare.test / user123\n- **User**: siti@laundrycare.test / user123\n\n## Status Code\n\n- 200: OK\n- 201: Created\n- 204: No Content\n- 400: Bad Request\n- 401: Unauthenticated\n- 403: Forbidden (e.g. user biasa akses endpoint admin)\n- 404: Not Found\n- 409: Conflict\n- 422: Validation Error\n- 500: Server Error",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "timestamp",
+      "value": "1700000000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Endpoint cek status API. Tidak butuh autentikasi."
+      },
+      "response": []
+    },
+    {
+      "name": "1. Auth (Register, Login, Logout)",
+      "description": "API #60 - Autentikasi dengan Laravel Sanctum",
+      "item": [
+        {
+          "name": "Register User Baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "API #60 - Registrasi user baru. Role default: user. Mengembalikan token Sanctum.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pelanggan Baru\",\n  \"email\": \"pelanggan{{timestamp}}@example.com\",\n  \"password\": \"user123\",\n  \"password_confirmation\": \"user123\",\n  \"phone\": \"081234567899\",\n  \"address\": \"Jl. Contoh No. 1, Jakarta\",\n  \"device_name\": \"android-app\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "    pm.environment.set('new_user_token', res.data.token);",
+                  "}",
+                  "pm.test('Register berhasil (201)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(res.success).to.be.true;",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login sebagai Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "API #60 - Login sebagai admin. Token akan otomatis tersimpan ke variabel admin_token & token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@laundrycare.test\",\n  \"password\": \"admin123\",\n  \"device_name\": \"postman-admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "    var role = res.data.user.role;",
+                  "    if (role === 'admin') {",
+                  "        pm.environment.set('admin_token', res.data.token);",
+                  "        pm.environment.set('admin_user_id', res.data.user.id);",
+                  "    } else {",
+                  "        pm.environment.set('user_token', res.data.token);",
+                  "        pm.environment.set('user_id', res.data.user.id);",
+                  "    }",
+                  "    pm.environment.set('token', res.data.token);",
+                  "    pm.test('Login sukses', function () {",
+                  "        pm.expect(res.success).to.be.true;",
+                  "        pm.expect(res.data.token).to.be.a('string');",
+                  "    });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login sebagai User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "API #60 - Login sebagai user biasa. Token akan otomatis tersimpan ke variabel user_token & token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@laundrycare.test\",\n  \"password\": \"user123\",\n  \"device_name\": \"postman-user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.token) {",
+                  "    var role = res.data.user.role;",
+                  "    if (role === 'admin') {",
+                  "        pm.environment.set('admin_token', res.data.token);",
+                  "        pm.environment.set('admin_user_id', res.data.user.id);",
+                  "    } else {",
+                  "        pm.environment.set('user_token', res.data.token);",
+                  "        pm.environment.set('user_id', res.data.user.id);",
+                  "    }",
+                  "    pm.environment.set('token', res.data.token);",
+                  "    pm.test('Login sukses', function () {",
+                  "        pm.expect(res.success).to.be.true;",
+                  "        pm.expect(res.data.token).to.be.a('string');",
+                  "    });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout (Current Device)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "API #60 - Logout dan revoke token yang sedang dipakai."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout dari Semua Device",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout-all"
+              ]
+            },
+            "description": "API #60 - Logout dari semua perangkat (revoke semua token user)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "API #60 - Ambil data user yang sedang login."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard",
+      "description": "API #61 - Dashboard ringkasan untuk Admin dan User",
+      "item": [
+        {
+          "name": "Dashboard (Role-based)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "description": "API #61 - Dashboard laundry. Admin: ringkasan operasional (revenue, order count, status breakdown, 7-day chart). User: ringkasan aktivitas pribadi (active orders, total spent, popular services)."
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard as Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "description": "API #61 - Dashboard versi admin dengan metrik operasional lengkap."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Kategori Layanan",
+      "description": "API #62 - CRUD Kategori Layanan Laundry",
+      "item": [
+        {
+          "name": "List Kategori",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories?per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories?per_page=15"
+              ]
+            },
+            "description": "API #62 - Daftar kategori layanan laundry (public, dengan pagination)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Kategori dengan Layanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories?with_services=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories?with_services=true"
+              ]
+            },
+            "description": "API #62 - Daftar kategori beserta layanan di dalamnya."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Kategori by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "API #62 - Detail kategori berdasarkan ID. Bisa juga pakai slug."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Layanan dalam Kategori",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}/services",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}",
+                "services"
+              ]
+            },
+            "description": "API #62 - Semua layanan yang termasuk dalam kategori tertentu."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Kategori (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "API #62 - Buat kategori baru (Admin only).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cuci Karpet\",\n  \"description\": \"Layanan khusus cuci karpet\",\n  \"icon\": \"carpet\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.id) {",
+                  "    pm.environment.set('category_id', res.data.id);",
+                  "    pm.environment.set('category_slug', res.data.slug);",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Kategori (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "API #62 - Update data kategori (Admin only).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cuci Karpet Premium\",\n  \"description\": \"Update deskripsi kategori\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Kategori (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "API #62 - Hapus kategori (soft delete, Admin only). Tidak bisa dihapus jika masih memiliki layanan."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Layanan & Harga (CRUD)",
+      "description": "API #63 - CRUD Layanan dan Harga",
+      "item": [
+        {
+          "name": "List Layanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?per_page=12",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?per_page=12"
+              ]
+            },
+            "description": "API #63 - Daftar semua layanan laundry dengan pagination."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Layanan (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services"
+              ]
+            },
+            "description": "API #63 - Buat layanan laundry baru dengan harga (Admin only).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Cuci Setrika Express\",\n  \"description\": \"Cuci dan setrika selesai dalam 6 jam\",\n  \"price_per_kg\": 20000,\n  \"estimated_duration_hours\": 6,\n  \"unit\": \"kg\",\n  \"is_available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.id) {",
+                  "    pm.environment.set('service_id', res.data.id);",
+                  "    pm.environment.set('service_slug', res.data.slug);",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail Layanan by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services/{{service_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ]
+            },
+            "description": "API #63/#64 - Detail layanan berdasarkan ID. Bisa juga pakai slug."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Layanan (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services/{{service_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ]
+            },
+            "description": "API #63 - Update data layanan dan harga (Admin only).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cuci Setrika Express Update\",\n  \"price_per_kg\": 22000,\n  \"is_available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Layanan (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services/{{service_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ]
+            },
+            "description": "API #63 - Hapus layanan (soft delete, Admin only). Jika sedang dipakai di transaksi, status akan diubah menjadi unavailable."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Search & Filter Layanan",
+      "description": "API #64 - Search, Filter, Sort, dan Detail Layanan",
+      "item": [
+        {
+          "name": "Search Layanan by Keyword",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services/search?q=cuci",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services",
+                "search?q=cuci"
+              ]
+            },
+            "description": "API #64 - Search layanan berdasarkan keyword (nama atau deskripsi)."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Category ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?category_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?category_id=1"
+              ]
+            },
+            "description": "API #64 - Filter layanan berdasarkan ID kategori."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Price Range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?min_price=5000&max_price=20000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?min_price=5000&max_price=20000"
+              ]
+            },
+            "description": "API #64 - Filter layanan berdasarkan range harga per kg."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter Available Only",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?available=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?available=true"
+              ]
+            },
+            "description": "API #64 - Filter hanya layanan yang tersedia (is_available=true)."
+          },
+          "response": []
+        },
+        {
+          "name": "Sort by Price (Ascending)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?sort=price_asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?sort=price_asc"
+              ]
+            },
+            "description": "API #64 - Sort layanan dari harga termurah."
+          },
+          "response": []
+        },
+        {
+          "name": "Sort by Price (Descending)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?sort=price_desc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?sort=price_desc"
+              ]
+            },
+            "description": "API #64 - Sort layanan dari harga termahal."
+          },
+          "response": []
+        },
+        {
+          "name": "Sort by Name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?sort=name_asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?sort=name_asc"
+              ]
+            },
+            "description": "API #64 - Sort layanan berdasarkan nama (A-Z)."
+          },
+          "response": []
+        },
+        {
+          "name": "Combined Filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/services?q=cuci&category_id=1&min_price=5000&max_price=15000&sort=price_asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services?q=cuci&category_id=1&min_price=5000&max_price=15000&sort=price_asc"
+              ]
+            },
+            "description": "API #64 - Kombinasi search + filter + sort dalam satu request."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Pemesanan Laundry",
+      "description": "API #65 - Pemesanan Laundry dan Input Berat Cucian",
+      "item": [
+        {
+          "name": "Buat Pesanan Laundry Baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "API #65 - Buat pesanan laundry baru dengan input berat cucian per item. Status awal: pending. Admin akan menerima notifikasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"service_id\": 3,\n      \"weight_kg\": 3.5,\n      \"notes\": \"Pakaian kerja\"\n    },\n    {\n      \"service_id\": 4,\n      \"weight_kg\": 2.0,\n      \"notes\": \"Seragam\"\n    }\n  ],\n  \"pickup_address\": \"Jl. Merdeka No. 17, Bandung\",\n  \"delivery_address\": \"Jl. Merdeka No. 17, Bandung\",\n  \"pickup_at\": \"2026-12-01 09:00:00\",\n  \"user_notes\": \"Mohon dijemput jam 9 pagi\",\n  \"delivery_fee\": 10000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "var res = pm.response.json();",
+                  "if (res.success && res.data && res.data.id) {",
+                  "    pm.environment.set('order_id', res.data.id);",
+                  "    pm.environment.set('order_code', res.data.order_code);",
+                  "    pm.test('Order dibuat', function () {",
+                  "        pm.expect(res.success).to.be.true;",
+                  "        pm.expect(res.data.order_code).to.include('ORD-');",
+                  "    });",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Pesanan User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders?per_page=10"
+              ]
+            },
+            "description": "API #65 - Daftar pesanan user yang login. Admin melihat semua pesanan."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter Pesanan by Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?status=pending",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders?status=pending"
+              ]
+            },
+            "description": "API #65 - Filter pesanan berdasarkan status."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter Pesanan by Payment Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?payment_status=unpaid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders?payment_status=unpaid"
+              ]
+            },
+            "description": "API #65 - Filter pesanan berdasarkan status pembayaran."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Pesanan by Code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?q=ORD",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders?q=ORD"
+              ]
+            },
+            "description": "API #65 - Search pesanan berdasarkan kode pesanan."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "API #65 - Detail pesanan lengkap dengan item dan layanan."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Berat Cucian Item (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/items/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "items",
+                "1"
+              ]
+            },
+            "description": "API #65 - Update berat cucian aktual (Admin only). Total akan dihitung ulang otomatis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weight_kg\": 4.0,\n  \"notes\": \"Berat aktual setelah ditimbang\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Batalkan Pesanan (User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "cancel"
+              ]
+            },
+            "description": "API #65 - Batalkan pesanan. User hanya bisa batal jika status masih pending. Admin bisa batal hingga in_process.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Membatalkan karena berubah rencana\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Penerimaan & Penolakan",
+      "description": "API #66 - Admin menerima/menolak pesanan",
+      "item": [
+        {
+          "name": "Terima Pesanan (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/accept",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "accept"
+              ]
+            },
+            "description": "API #66 - Admin menerima pesanan. Status berubah: pending -> accepted. User mendapat notifikasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin_notes\": \"Pesanan diterima, akan diproses segera\",\n  \"estimated_done_at\": \"2026-12-03 18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tolak Pesanan (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "reject"
+              ]
+            },
+            "description": "API #66 - Admin menolak pesanan dengan alasan. Status: pending/accepted -> rejected. User mendapat notifikasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin_notes\": \"Maaf, kapasitas laundry sudah penuh hari ini. Silakan coba besok.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Status & Pembayaran",
+      "description": "API #67 - Update status pencucian dan pembayaran",
+      "item": [
+        {
+          "name": "Update Status Pencucian (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "API #67 - Update status pencucian. Transisi valid: accepted->in_process->washing->drying->ironing->ready->completed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_process\",\n  \"admin_notes\": \"Mulai diproses\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status ke Washing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "API #67 - Update status ke 'washing' (sedang dicuci).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"washing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status ke Ready",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "API #67 - Update status ke 'ready' (siap diambil).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ready\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status ke Completed",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "API #67 - Tandai pesanan selesai. Field completed_at akan terisi otomatis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"admin_notes\": \"Selesai, terima kasih\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pembayaran (User Upload Bukti)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "payment"
+              ]
+            },
+            "description": "API #67 - User melakukan/konfirmasi pembayaran. Jika admin yang input, status langsung 'paid'. Jika user, status tetap 'unpaid' sampai verifikasi admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verifikasi Pembayaran (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "payment"
+              ]
+            },
+            "description": "API #67 - Admin verifikasi pembayaran. Status: unpaid -> paid. User mendapat notifikasi 'Pembayaran Diterima'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Notifikasi & Riwayat",
+      "description": "API #68 - Notifikasi dan Riwayat Transaksi",
+      "item": [
+        {
+          "name": "List Notifikasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications?per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications?per_page=15"
+              ]
+            },
+            "description": "API #68 - Daftar notifikasi user yang login. Termasuk unread_count di response."
+          },
+          "response": []
+        },
+        {
+          "name": "List Notifikasi Belum Dibaca",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications?unread_only=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications?unread_only=true"
+              ]
+            },
+            "description": "API #68 - Hanya notifikasi yang belum dibaca."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Notifikasi (Auto Read)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications/{{notification_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notification_id}}"
+              ]
+            },
+            "description": "API #68 - Detail notifikasi. Saat dibuka, otomatis ditandai sebagai sudah dibaca."
+          },
+          "response": []
+        },
+        {
+          "name": "Tandai Notifikasi sebagai Dibaca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications/{{notification_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notification_id}}",
+                "read"
+              ]
+            },
+            "description": "API #68 - Tandai satu notifikasi sebagai sudah dibaca."
+          },
+          "response": []
+        },
+        {
+          "name": "Tandai Semua Notifikasi Dibaca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications/read-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "API #68 - Tandai semua notifikasi user sebagai sudah dibaca. Response menampilkan jumlah notifikasi yang diupdate."
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Notifikasi",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifications/{{notification_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notification_id}}"
+              ]
+            },
+            "description": "API #68 - Hapus satu notifikasi milik user."
+          },
+          "response": []
+        },
+        {
+          "name": "Riwayat Transaksi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/history/transactions?per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "history",
+                "transactions?per_page=10"
+              ]
+            },
+            "description": "API #68 - Riwayat transaksi user lengkap dengan summary (total_orders, total_spent, total_weight_kg)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Profil Pengguna",
+      "description": "API #69 - Profil pengguna (update, avatar, hapus akun)",
+      "item": [
+        {
+          "name": "Lihat Profil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "API #69 - Ambil data profil user yang sedang login."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "API #69 - Update data profil (nama, phone, address, password).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso Updated\",\n  \"phone\": \"081299998888\",\n  \"address\": \"Jl. Sudirman No. 50, Bandung\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "API #69 - Update password user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"user123baru\",\n  \"password_confirmation\": \"user123baru\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Akun Sendiri",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "API #69 - Hapus akun sendiri (soft delete). Token akan direvoke. Password harus dikonfirmasi.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"user123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
